@@ -148,6 +148,14 @@ RUN wget -q \
 # 6. Utilisateur de développement + shell
 # ----------------------------------------------------------------------------
 
+# Locale : génère en_US.UTF-8 (l'hôte la transmet ; une locale absente fait
+# avertir perl et consorts à chaque appel).
+RUN apt-get update && apt-get install -y locales \
+    && echo 'en_US.UTF-8 UTF-8' > /etc/locale.gen \
+    && locale-gen \
+    && rm -rf /var/lib/apt/lists/*
+ENV LANG=en_US.UTF-8
+
 RUN useradd -m -s /usr/bin/zsh dev \
     && echo "dev ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/dev \
     && chmod 0440 /etc/sudoers.d/dev
