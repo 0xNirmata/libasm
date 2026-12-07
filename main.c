@@ -224,10 +224,181 @@ void	test_ft_write(void) {
 	close(fd);
 }
 
+void	test_ft_strcpy(void) {
+	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
+	printf(C_WHITE "                   TESTS : ft_strcpy                     " C_RESET "\n");
+	printf(C_BLUE "=========================================================" C_RESET "\n");
+
+	char	dest[64];
+	char	*ret;
+	char	*src;
+
+	/* --------------------------------------------------------- */
+	/* TEST 1 : Copie normale                                    */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 1] Copie normale" C_RESET "\n");
+	src = "Hello World";
+	memset(dest, 0, sizeof(dest));
+	ret = ft_strcpy(dest, src);
+	printf("-> Source : \"%s\"\n", src);
+	printf("-> Dest   : \"%s\"\n", dest);
+	printf("-> Retour : %p | Dest : %p\n", (void *)ret, (void *)dest);
+	if (ret == dest && strcmp(dest, src) == 0)
+		printf(C_GREEN "[ OK ]" C_RESET " Copie correcte + retour = dest\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur de copie ou de retour\n");
+
+	/* --------------------------------------------------------- */
+	/* TEST 2 : Chaine vide                                      */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 2] Chaine vide" C_RESET "\n");
+	src = "";
+	memset(dest, 'A', sizeof(dest));
+	ret = ft_strcpy(dest, src);
+	printf("-> Source : \"%s\"\n", src);
+	printf("-> Dest   : \"%s\"\n", dest);
+	if (ret == dest && dest[0] == '\0')
+		printf(C_GREEN "[ OK ]" C_RESET " Copie de chaine vide correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur sur chaine vide\n");
+
+	/* --------------------------------------------------------- */
+	/* TEST 3 : Une seule lettre                                 */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 3] Une seule lettre" C_RESET "\n");
+	src = "A";
+	memset(dest, 0, sizeof(dest));
+	ret = ft_strcpy(dest, src);
+	printf("-> Source : \"%s\"\n", src);
+	printf("-> Dest   : \"%s\"\n", dest);
+	if (ret == dest && strcmp(dest, src) == 0)
+		printf(C_GREEN "[ OK ]" C_RESET " Copie correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur de copie\n");
+
+	/* --------------------------------------------------------- */
+	/* TEST 4 : Chaine plus longue                               */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 4] Chaine plus longue" C_RESET "\n");
+	src = "Bonjour le monde, ceci est un test de ft_strcpy !";
+	memset(dest, 0, sizeof(dest));
+	ret = ft_strcpy(dest, src);
+	printf("-> Source : \"%s\"\n", src);
+	printf("-> Dest   : \"%s\"\n", dest);
+	if (ret == dest && strcmp(dest, src) == 0)
+		printf(C_GREEN "[ OK ]" C_RESET " Copie correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur de copie\n");
+
+	/* --------------------------------------------------------- */
+	/* TEST 5 : Caracteres speciaux / Extended ASCII             */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 5] Caracteres speciaux" C_RESET "\n");
+	src = "test\200\201\202";
+	memset(dest, 0, sizeof(dest));
+	ret = ft_strcpy(dest, src);
+	printf("-> Comparaison memcmp : %d\n", memcmp(dest, src, 7));
+	if (ret == dest && memcmp(dest, src, 7) == 0)
+		printf(C_GREEN "[ OK ]" C_RESET " Copie des caracteres speciaux correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur sur caracteres speciaux\n");
+}
+
+void	test_ft_strdup(void) {
+	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
+	printf(C_WHITE "                   TESTS : ft_strdup                     " C_RESET "\n");
+	printf(C_BLUE "=========================================================" C_RESET "\n");
+
+	char	*src;
+	char	*dup;
+	char	*sys_dup;
+
+	/* --------------------------------------------------------- */
+	/* TEST 1 : Duplication normale                              */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 1] Duplication normale" C_RESET "\n");
+	src = "Hello World";
+	dup = ft_strdup(src);
+	sys_dup = strdup(src);
+	printf("-> Source   : \"%s\" (%p)\n", src, (void *)src);
+	printf("-> ft_strdup: \"%s\" (%p)\n", dup ? dup : "NULL", (void *)dup);
+	printf("-> strdup   : \"%s\" (%p)\n", sys_dup ? sys_dup : "NULL", (void *)sys_dup);
+	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
+		printf(C_GREEN "[ OK ]" C_RESET " Duplication correcte (contenu + nouvelle adresse)\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur de duplication\n");
+	free(dup);
+	free(sys_dup);
+
+	/* --------------------------------------------------------- */
+	/* TEST 2 : Chaine vide                                      */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 2] Chaine vide" C_RESET "\n");
+	src = "";
+	dup = ft_strdup(src);
+	sys_dup = strdup(src);
+	printf("-> Source   : \"%s\" (%p)\n", src, (void *)src);
+	printf("-> ft_strdup: \"%s\" (%p)\n", dup ? dup : "NULL", (void *)dup);
+	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
+		printf(C_GREEN "[ OK ]" C_RESET " Duplication de chaine vide correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur sur chaine vide\n");
+	free(dup);
+	free(sys_dup);
+
+	/* --------------------------------------------------------- */
+	/* TEST 3 : Une seule lettre                                 */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 3] Une seule lettre" C_RESET "\n");
+	src = "Z";
+	dup = ft_strdup(src);
+	sys_dup = strdup(src);
+	printf("-> Source   : \"%s\"\n", src);
+	printf("-> ft_strdup: \"%s\"\n", dup ? dup : "NULL");
+	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
+		printf(C_GREEN "[ OK ]" C_RESET " Duplication correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur de duplication\n");
+	free(dup);
+	free(sys_dup);
+
+	/* --------------------------------------------------------- */
+	/* TEST 4 : Chaine plus longue                               */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 4] Chaine plus longue" C_RESET "\n");
+	src = "Ceci est une chaine un peu plus longue pour tester ft_strdup correctement.";
+	dup = ft_strdup(src);
+	sys_dup = strdup(src);
+	printf("-> Longueur source : %zu\n", strlen(src));
+	printf("-> Longueur dup    : %zu\n", dup ? strlen(dup) : 0);
+	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
+		printf(C_GREEN "[ OK ]" C_RESET " Duplication correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur de duplication\n");
+	free(dup);
+	free(sys_dup);
+
+	/* --------------------------------------------------------- */
+	/* TEST 5 : Caracteres speciaux / Extended ASCII             */
+	/* --------------------------------------------------------- */
+	printf("\n" C_CYAN "[TEST 5] Caracteres speciaux" C_RESET "\n");
+	src = "test\200\201\202xyz";
+	dup = ft_strdup(src);
+	sys_dup = strdup(src);
+	printf("-> Comparaison memcmp : %d\n", (dup && sys_dup) ? memcmp(dup, src, 10) : -1);
+	if (dup && sys_dup && memcmp(dup, src, 10) == 0 && dup != src)
+		printf(C_GREEN "[ OK ]" C_RESET " Duplication des caracteres speciaux correcte\n");
+	else
+		printf(C_RED "[ KO ]" C_RESET " Erreur sur caracteres speciaux\n");
+	free(dup);
+	free(sys_dup);
+}
+
 int main(void) {
 	test_ft_read();
 	test_ft_strlen();
 	test_ft_strcmp();
 	test_ft_write();
+	test_ft_strcpy();
 	return (0);
 }
