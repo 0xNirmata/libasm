@@ -3,6 +3,9 @@ global ft_strcpy
 
 ft_strcpy:
 
+.loop:
+	; make the copy here
+
 .end:
 	ret
 
