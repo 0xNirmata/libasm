@@ -64,3 +64,10 @@ The Makefile also has a `test` target that builds `main.c` against the library. 
 ```sh
 make test
 ```
+
+## To do
+
+- `srcs/ft_strcpy.asm`: the body is empty. `ft_strdup` has no source file. Their prototypes are commented out in `includes/libasm.h:19-20`.
+- `srcs/ft_write.asm:17`: the error branch has no `ret`.
+- `srcs/ft_strlen.asm:6`: `call .loop` should be a jump; `ret` currently runs twice.
+- `srcs/ft_read.asm:15-17`, `srcs/ft_write.asm:14-16`: the error code is kept in `rdi` across the `call` to `__errno_location`, which may overwrite it, and the stack is not aligned on 16 bytes before that call.

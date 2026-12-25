@@ -64,3 +64,10 @@ Le Makefile a aussi une cible `test` qui compile `main.c` avec la bibliothèque.
 ```sh
 make test
 ```
+
+## À faire
+
+- `srcs/ft_strcpy.asm` : le corps est vide. `ft_strdup` n'a pas de fichier source. Leurs prototypes sont commentés dans `includes/libasm.h:19-20`.
+- `srcs/ft_write.asm:17` : la branche d'erreur n'a pas de `ret`.
+- `srcs/ft_strlen.asm:6` : `call .loop` devrait être un saut ; `ret` s'exécute actuellement deux fois.
+- `srcs/ft_read.asm:15-17`, `srcs/ft_write.asm:14-16` : le code d'erreur est gardé dans `rdi` pendant le `call` à `__errno_location`, qui peut l'écraser, et la pile n'est pas alignée sur 16 octets avant cet appel.
