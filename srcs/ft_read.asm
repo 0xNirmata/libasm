@@ -13,7 +13,9 @@ ft_read:
 .error:
 	neg rax
 	mov rdi, rax
+	push rdi
 	call __errno_location wrt ..plt
+	pop rdi
 	mov [rax], edi
 	mov rax, -1
 	ret
