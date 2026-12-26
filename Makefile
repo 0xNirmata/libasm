@@ -21,6 +21,8 @@ GREEN       = \033[0;32m
 RED         = \033[0;31m
 RESET       = \033[0m
 
+SKIP        =
+
 all: $(NAME)
 
 $(NAME): $(OBJS)
@@ -33,7 +35,7 @@ $(OBJS_DIR)%.o: $(SRCS_DIR)%.asm
 	@echo "$(GREEN)Compiled $<$(RESET)"
 
 $(TEST): $(NAME) main.c
-	@$(CC) $(CFLAGS) $(INCLUDES) main.c -L. -lasm -o $(TEST)
+	@$(CC) $(CFLAGS) $(INCLUDES) main.c -L. -lasm $(SKIP) -o $(TEST)
 	@echo "$(GREEN)$(TEST) created$(RESET)"
 
 clean:

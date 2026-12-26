@@ -1,404 +1,282 @@
-#include <unistd.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <fcntl.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "libasm.h"
 
-void	test_ft_read(void) {
-	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
-	printf(C_WHITE "                    TESTS : ft_read                      " C_RESET "\n");
-	printf(C_BLUE "=========================================================" C_RESET "\n");
-	int		fd;
-	char	buffer[32];
-	ssize_t	ret;
+/*
+** Chaque test compare ft_xxx a la fonction de la libc dans les memes
+** conditions : valeur de retour ET errno.
+** Build partiel tant que tout n'est pas ecrit :
+**   -DSKIP_STRLEN -DSKIP_STRCMP -DSKIP_STRCPY -DSKIP_STRDUP
+**   -DSKIP_WRITE -DSKIP_READ
+*/
 
-	/* --------------------------------------------------------- */
-	/* TEST 1 : Lecture normale                                  */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 1] Lecture normale (Makefile)" C_RESET "\n");
-	fd = open("Makefile", O_RDONLY);
-	if (fd == -1)
-	{
-		perror(C_RED "open" C_RESET);
-		return ;
-	}
-	ret = ft_read(fd, buffer, sizeof(buffer));
-	printf("-> Retour de ft_read : %ld\n", ret);
-	if (ret >= 0)
-	{
-		buffer[ret < 32 ? ret : 31] = '\0';
-		printf(C_YELLOW "--- Contenu lu ---" C_RESET "\n");
-		write(1, buffer, ret);
-		printf("\n" C_YELLOW "------------------" C_RESET "\n");
-		printf(C_GREEN "[ OK ]" C_RESET " Lecture executee\n");
-	}
-	else
-		printf(C_RED "[ KO ]" C_RESET " Erreur de lecture inattendue\n");
-	close(fd);
+static int	g_total = 0;
+static int	g_failed = 0;
 
-	/* --------------------------------------------------------- */
-	/* TEST 2 : FD invalide                                      */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 2] FD invalide (-1)" C_RESET "\n");
-	ret = ft_read(-1, buffer, sizeof(buffer));
-	printf("-> ft_read(-1) = %ld\n", ret);
-	if (ret < 0)
-		printf(C_GREEN "[ OK ]" C_RESET " Erreur detectee correctement !\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " ERREUR : ft_read aurait du echouer\n");
-
-	/* --------------------------------------------------------- */
-	/* TEST 3 : count = 0                                        */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 3] Count = 0" C_RESET "\n");
-	fd = open("Makefile", O_RDONLY);
-	if (fd == -1)
-	{
-		perror(C_RED "open" C_RESET);
-		return ;
-	}
-	ret = ft_read(fd, buffer, 0);
-	printf("-> ft_read(fd, buffer, 0) = %ld\n", ret);
-	if (ret == 0)
-		printf(C_GREEN "[ OK ]" C_RESET " Lecture de 0 octet conforme.\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " Resultat inattendu\n");
-	close(fd);
-
-	/* --------------------------------------------------------- */
-	/* TEST 4 : buffer NULL                                      */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 4] Buffer NULL" C_RESET "\n");
-	fd = open("Makefile", O_RDONLY);
-	if (fd == -1)
-	{
-		perror(C_RED "open" C_RESET);
-		return ;
-	}
-	ret = ft_read(fd, NULL, 10);
-	printf("-> ft_read(fd, NULL, 10) = %ld\n", ret);
-	if (ret < 0)
-		printf(C_GREEN "[ OK ]" C_RESET " Erreur detectee correctement !\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " Resultat inattendu\n");
-	close(fd);
+__attribute__((unused))
+static void	check(int ok, const char *name)
+{
+	g_total++;
+	if (!ok)
+		g_failed++;
+	printf("%s %s\n", ok ? C_GREEN "[ OK ]" C_RESET : C_RED "[ KO ]" C_RESET, name);
 }
 
-void	test_ft_strlen(void) {
-	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
-	printf(C_WHITE "                   TESTS : ft_strlen                     " C_RESET "\n");
-	printf(C_BLUE "=========================================================" C_RESET "\n");
+__attribute__((unused))
+static void	title(const char *name)
+{
+	printf("\n" C_BLUE "==== %s ====" C_RESET "\n", name);
+}
 
-	char *tests[] = {"Hello", "", "A", "Bonjour le monde", "Hello World !"};
-	long expected[] = {5, 0, 1, 16, 13};
-	long res;
+__attribute__((unused))
+static int	sign(int n)
+{
+	return ((n > 0) - (n < 0));
+}
 
-	for (int i = 0; i < 5; i++)
+/* pointeur NULL que le compilateur ne peut pas voir a la compilation */
+__attribute__((unused))
+static void *volatile	g_null = NULL;
+
+/* ------------------------------ ft_strlen ------------------------------ */
+
+#ifndef SKIP_STRLEN
+
+static void	test_strlen(void)
+{
+	const char	*tests[] = {"", "A", "Hello", "Hello World !", "tab\tnewline\n", "high\200\201\377"};
+	char		big[5001];
+	char		name[64];
+
+	title("ft_strlen");
+	for (size_t i = 0; i < sizeof(tests) / sizeof(*tests); i++)
 	{
-		res = ft_strlen(tests[i]);
-		printf("\n" C_CYAN "[TEST %d] Chaine : \"%s\"" C_RESET "\n", i + 1, tests[i]);
-		printf("-> ft_strlen : %ld | Attendu : %ld\n", res, expected[i]);
-		if (res == expected[i])
-			printf(C_GREEN "[ OK ]" C_RESET " Valeurs identiques\n");
-		else
-			printf(C_RED "[ KO ]" C_RESET " Erreur de taille !\n");
+		snprintf(name, sizeof(name), "strlen, cas %zu", i + 1);
+		check(ft_strlen(tests[i]) == strlen(tests[i]), name);
+	}
+	memset(big, 'x', sizeof(big) - 1);
+	big[sizeof(big) - 1] = '\0';
+	check(ft_strlen(big) == 5000, "strlen, string de 5000 chars");
+}
+
+#endif
+
+/* ------------------------------ ft_strcmp ------------------------------ */
+
+#ifndef SKIP_STRCMP
+
+static void	test_strcmp(void)
+{
+	const char	*a[] = {"", "", "a", "Hello", "Hello", "Hello World", "abc", "test\200", "\377"};
+	const char	*b[] = {"", "a", "", "Hello", "Hello World", "Hello", "ABC", "test", "\001"};
+	char		name[64];
+
+	title("ft_strcmp");
+	for (size_t i = 0; i < sizeof(a) / sizeof(*a); i++)
+	{
+		snprintf(name, sizeof(name), "strcmp, cas %zu (meme signe que la libc)", i + 1);
+		check(sign(ft_strcmp(a[i], b[i])) == sign(strcmp(a[i], b[i])), name);
 	}
 }
 
-void	test_ft_strcmp(void) {
-	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
-	printf(C_WHITE "                   TESTS : ft_strcmp                     " C_RESET "\n");
-	printf(C_BLUE "=========================================================" C_RESET "\n");
-	int		ret_ft;
-	int		ret_sys;
+#endif
 
-	char *s1[] = {"Hello", "", "Hello", "Hello World", "abc", "test\200"};
-	char *s2[] = {"Hello", "", "Hello World", "Hello", "ABC", "test\0"};
-	char *desc[] = {
-		"Chaines identiques",
-		"Chaines vides",
-		"s1 plus courte (inferieure)",
-		"s1 plus longue (superieure)",
-		"Difference de casse",
-		"Caracteres speciaux / Extended ASCII"
-	};
+/* ------------------------------ ft_strcpy ------------------------------ */
 
-	for (int i = 0; i < 6; i++)
+#ifndef SKIP_STRCPY
+
+static void	test_strcpy(void)
+{
+	const char	*tests[] = {"", "A", "Hello World", "une string un peu plus longue pour ft_strcpy", "high\200\201\377"};
+	char		dst[128];
+	char		*ret;
+	char		name[64];
+
+	title("ft_strcpy");
+	for (size_t i = 0; i < sizeof(tests) / sizeof(*tests); i++)
 	{
-		printf("\n" C_CYAN "[TEST %d] %s" C_RESET "\n", i + 1, desc[i]);
-		ret_ft = ft_strcmp(s1[i], s2[i]);
-		ret_sys = strcmp(s1[i], s2[i]);
+		size_t	len = strlen(tests[i]);
 
-		printf("-> ft_strcmp : %d\n", ret_ft);
-		printf("-> strcmp    : %d\n", ret_sys);
-
-		// Gestion stricte de l'égalité ou conformité du signe
-		if (i < 2) // Pour les chaînes identiques (doit valoir 0)
-		{
-			if (ret_ft == ret_sys)
-				printf(C_GREEN "[ OK ]" C_RESET " Resultats identiques (0)\n");
-			else
-				printf(C_RED "[ KO ]" C_RESET " Les resultats different !\n");
-		}
-		else // Pour les différences (on vérifie le signe)
-		{
-			if ((ret_ft < 0 && ret_sys < 0) || (ret_ft > 0 && ret_sys > 0))
-				printf(C_GREEN "[ OK ]" C_RESET " Signe du resultat correct\n");
-			else
-				printf(C_RED "[ KO ]" C_RESET " Le signe differe !\n");
-		}
+		memset(dst, '#', sizeof(dst));
+		ret = ft_strcpy(dst, tests[i]);
+		snprintf(name, sizeof(name), "strcpy, cas %zu : return value == dst", i + 1);
+		check(ret == dst, name);
+		snprintf(name, sizeof(name), "strcpy, cas %zu : contenu + null terminator", i + 1);
+		check(memcmp(dst, tests[i], len + 1) == 0, name);
+		snprintf(name, sizeof(name), "strcpy, cas %zu : rien d'ecrit apres le '\\0'", i + 1);
+		check(dst[len + 1] == '#', name);
 	}
 }
 
-void	test_ft_write(void) {
-	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
-	printf(C_WHITE "                    TESTS : ft_write                      " C_RESET "\n");
-	printf(C_BLUE "=========================================================" C_RESET "\n");
+#endif
 
-	ssize_t	ret;
-	char	*msg = "Hello from ft_write!\n";
-	size_t	len = strlen(msg);
+/* ------------------------------ ft_strdup ------------------------------ */
 
-	/* --------------------------------------------------------- */
-	/* TEST 1 : Écriture normale (stdout)                        */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 1] Ecriture normale (stdout)" C_RESET "\n");
-	ret = ft_write(1, msg, len);
-	printf("-> Retour de ft_write : %ld\n", ret);
-	if (ret == (ssize_t)len)
-		printf(C_GREEN "[ OK ]" C_RESET " Ecriture executee correctement\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " Nombre d'octets ecrits incorrect\n");
+#ifndef SKIP_STRDUP
 
-	/* --------------------------------------------------------- */
-	/* TEST 2 : FD invalide                                      */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 2] FD invalide (-1)" C_RESET "\n");
-	ret = ft_write(-1, msg, len);
-	printf("-> ft_write(-1) = %ld\n", ret);
-	if (ret < 0)
-		printf(C_GREEN "[ OK ]" C_RESET " Erreur detectee correctement !\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " ERREUR : ft_write aurait du echouer\n");
+static void	test_strdup(void)
+{
+	const char	*tests[] = {"", "Z", "Hello World", "une string un peu plus longue pour ft_strdup", "high\200\201\377"};
+	char		big[5001];
+	char		*dup;
+	char		name[64];
 
-	/* --------------------------------------------------------- */
-	/* TEST 3 : count = 0                                        */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 3] Count = 0" C_RESET "\n");
-	ret = ft_write(1, msg, 0);
-	printf("-> ft_write(1, msg, 0) = %ld\n", ret);
-	if (ret == 0)
-		printf(C_GREEN "[ OK ]" C_RESET " Ecriture de 0 octet conforme.\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " Resultat inattendu\n");
-
-	/* --------------------------------------------------------- */
-	/* TEST 4 : buffer NULL                                      */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 4] Buffer NULL" C_RESET "\n");
-	ret = ft_write(1, NULL, 10);
-	printf("-> ft_write(1, NULL, 10) = %ld\n", ret);
-	if (ret < 0)
-		printf(C_GREEN "[ OK ]" C_RESET " Erreur detectee correctement !\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " Resultat inattendu\n");
-
-	/* --------------------------------------------------------- */
-	/* TEST 5 : Écriture dans un fichier                         */
-	/* --------------------------------------------------------- */
-	printf("\n" C_CYAN "[TEST 5] Ecriture dans un fichier" C_RESET "\n");
-	int fd = open("test_write.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-	if (fd == -1)
+	title("ft_strdup");
+	for (size_t i = 0; i < sizeof(tests) / sizeof(*tests); i++)
 	{
-		perror(C_RED "open" C_RESET);
-		return ;
+		dup = ft_strdup(tests[i]);
+		snprintf(name, sizeof(name), "strdup, cas %zu : nouvelle adresse + meme contenu", i + 1);
+		check(dup && dup != tests[i] && strcmp(dup, tests[i]) == 0, name);
+		free(dup);
 	}
-	ret = ft_write(fd, msg, len);
-	printf("-> Retour de ft_write : %ld\n", ret);
-	if (ret == (ssize_t)len)
-		printf(C_GREEN "[ OK ]" C_RESET " Ecriture dans le fichier reussie\n");
-	else
-		printf(C_RED "[ KO ]" C_RESET " Echec de l'ecriture dans le fichier\n");
-	close(fd);
+	memset(big, 'y', sizeof(big) - 1);
+	big[sizeof(big) - 1] = '\0';
+	dup = ft_strdup(big);
+	check(dup && strcmp(dup, big) == 0, "strdup, string de 5000 chars");
+	free(dup);
 }
 
-// void	test_ft_strcpy(void) {
-// 	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
-// 	printf(C_WHITE "                   TESTS : ft_strcpy                     " C_RESET "\n");
-// 	printf(C_BLUE "=========================================================" C_RESET "\n");
+#endif
 
-// 	char	dest[64];
-// 	char	*ret;
-// 	char	*src;
+/* ------------------------------ ft_write ------------------------------- */
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 1 : Copie normale                                    */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 1] Copie normale" C_RESET "\n");
-// 	src = "Hello World";
-// 	memset(dest, 0, sizeof(dest));
-// 	ret = ft_strcpy(dest, src);
-// 	printf("-> Source : \"%s\"\n", src);
-// 	printf("-> Dest   : \"%s\"\n", dest);
-// 	printf("-> Retour : %p | Dest : %p\n", (void *)ret, (void *)dest);
-// 	if (ret == dest && strcmp(dest, src) == 0)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Copie correcte + retour = dest\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur de copie ou de retour\n");
+#ifndef SKIP_WRITE
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 2 : Chaine vide                                      */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 2] Chaine vide" C_RESET "\n");
-// 	src = "";
-// 	memset(dest, 'A', sizeof(dest));
-// 	ret = ft_strcpy(dest, src);
-// 	printf("-> Source : \"%s\"\n", src);
-// 	printf("-> Dest   : \"%s\"\n", dest);
-// 	if (ret == dest && dest[0] == '\0')
-// 		printf(C_GREEN "[ OK ]" C_RESET " Copie de chaine vide correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur sur chaine vide\n");
+/* meme appel avec write puis ft_write : retour et errno doivent matcher */
+static void	cmp_write(int fd, const void *buf, size_t n, const char *name)
+{
+	ssize_t	r_sys;
+	ssize_t	r_ft;
+	int		e_sys;
+	int		e_ft;
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 3 : Une seule lettre                                 */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 3] Une seule lettre" C_RESET "\n");
-// 	src = "A";
-// 	memset(dest, 0, sizeof(dest));
-// 	ret = ft_strcpy(dest, src);
-// 	printf("-> Source : \"%s\"\n", src);
-// 	printf("-> Dest   : \"%s\"\n", dest);
-// 	if (ret == dest && strcmp(dest, src) == 0)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Copie correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur de copie\n");
+	errno = 42;
+	r_sys = write(fd, buf, n);
+	e_sys = errno;
+	errno = 42;
+	r_ft = ft_write(fd, buf, n);
+	e_ft = errno;
+	if (r_sys != r_ft || e_sys != e_ft)
+		printf("   write: ret=%zd errno=%d | ft_write: ret=%zd errno=%d\n", r_sys, e_sys, r_ft, e_ft);
+	check(r_sys == r_ft && e_sys == e_ft, name);
+}
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 4 : Chaine plus longue                               */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 4] Chaine plus longue" C_RESET "\n");
-// 	src = "Bonjour le monde, ceci est un test de ft_strcpy !";
-// 	memset(dest, 0, sizeof(dest));
-// 	ret = ft_strcpy(dest, src);
-// 	printf("-> Source : \"%s\"\n", src);
-// 	printf("-> Dest   : \"%s\"\n", dest);
-// 	if (ret == dest && strcmp(dest, src) == 0)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Copie correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur de copie\n");
+static void	test_write(void)
+{
+	const char	msg[] = "Hello from ft_write!\n";
+	char		back[64];
+	int			p[2];
+	int			closed;
+	int			rdonly;
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 5 : Caracteres speciaux / Extended ASCII             */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 5] Caracteres speciaux" C_RESET "\n");
-// 	src = "test\200\201\202";
-// 	memset(dest, 0, sizeof(dest));
-// 	ret = ft_strcpy(dest, src);
-// 	printf("-> Comparaison memcmp : %d\n", memcmp(dest, src, 7));
-// 	if (ret == dest && memcmp(dest, src, 7) == 0)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Copie des caracteres speciaux correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur sur caracteres speciaux\n");
-// }
+	title("ft_write");
+	if (pipe(p) == -1)
+		return (perror("pipe"));
+	check(ft_write(p[1], msg, sizeof(msg) - 1) == (ssize_t)(sizeof(msg) - 1), "write dans un pipe : return value");
+	check(read(p[0], back, sizeof(back)) == (ssize_t)(sizeof(msg) - 1)
+		&& memcmp(back, msg, sizeof(msg) - 1) == 0, "write dans un pipe : bytes relus identiques");
+	cmp_write(p[1], msg, 0, "write, count = 0 (errno intact)");
+	cmp_write(p[1], g_null, 10, "write, buffer NULL (EFAULT)");
+	cmp_write(-1, msg, 5, "write, fd = -1 (EBADF)");
+	closed = dup(p[1]);
+	close(closed);
+	cmp_write(closed, msg, 5, "write, fd ferme (EBADF)");
+	rdonly = open("Makefile", O_RDONLY);
+	cmp_write(rdonly, msg, 5, "write, fd en read-only (EBADF)");
+	close(rdonly);
+	close(p[0]);
+	close(p[1]);
+}
 
-// void	test_ft_strdup(void) {
-// 	printf("\n" C_BLUE "=========================================================" C_RESET "\n");
-// 	printf(C_WHITE "                   TESTS : ft_strdup                     " C_RESET "\n");
-// 	printf(C_BLUE "=========================================================" C_RESET "\n");
+#endif
 
-// 	char	*src;
-// 	char	*dup;
-// 	char	*sys_dup;
+/* ------------------------------- ft_read ------------------------------- */
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 1 : Duplication normale                              */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 1] Duplication normale" C_RESET "\n");
-// 	src = "Hello World";
-// 	dup = ft_strdup(src);
-// 	sys_dup = strdup(src);
-// 	printf("-> Source   : \"%s\" (%p)\n", src, (void *)src);
-// 	printf("-> ft_strdup: \"%s\" (%p)\n", dup ? dup : "NULL", (void *)dup);
-// 	printf("-> strdup   : \"%s\" (%p)\n", sys_dup ? sys_dup : "NULL", (void *)sys_dup);
-// 	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Duplication correcte (contenu + nouvelle adresse)\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur de duplication\n");
-// 	free(dup);
-// 	free(sys_dup);
+#ifndef SKIP_READ
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 2 : Chaine vide                                      */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 2] Chaine vide" C_RESET "\n");
-// 	src = "";
-// 	dup = ft_strdup(src);
-// 	sys_dup = strdup(src);
-// 	printf("-> Source   : \"%s\" (%p)\n", src, (void *)src);
-// 	printf("-> ft_strdup: \"%s\" (%p)\n", dup ? dup : "NULL", (void *)dup);
-// 	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Duplication de chaine vide correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur sur chaine vide\n");
-// 	free(dup);
-// 	free(sys_dup);
+static void	cmp_read(int fd_sys, int fd_ft, void *buf, size_t n, const char *name)
+{
+	char	b_sys[64] = {0};
+	char	b_ft[64] = {0};
+	ssize_t	r_sys;
+	ssize_t	r_ft;
+	int		e_sys;
+	int		e_ft;
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 3 : Une seule lettre                                 */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 3] Une seule lettre" C_RESET "\n");
-// 	src = "Z";
-// 	dup = ft_strdup(src);
-// 	sys_dup = strdup(src);
-// 	printf("-> Source   : \"%s\"\n", src);
-// 	printf("-> ft_strdup: \"%s\"\n", dup ? dup : "NULL");
-// 	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Duplication correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur de duplication\n");
-// 	free(dup);
-// 	free(sys_dup);
+	errno = 42;
+	r_sys = read(fd_sys, buf ? b_sys : buf, n);
+	e_sys = errno;
+	errno = 42;
+	r_ft = ft_read(fd_ft, buf ? b_ft : buf, n);
+	e_ft = errno;
+	if (r_sys != r_ft || e_sys != e_ft)
+		printf("   read: ret=%zd errno=%d | ft_read: ret=%zd errno=%d\n", r_sys, e_sys, r_ft, e_ft);
+	check(r_sys == r_ft && e_sys == e_ft && memcmp(b_sys, b_ft, sizeof(b_sys)) == 0, name);
+}
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 4 : Chaine plus longue                               */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 4] Chaine plus longue" C_RESET "\n");
-// 	src = "Ceci est une chaine un peu plus longue pour tester ft_strdup correctement.";
-// 	dup = ft_strdup(src);
-// 	sys_dup = strdup(src);
-// 	printf("-> Longueur source : %zu\n", strlen(src));
-// 	printf("-> Longueur dup    : %zu\n", dup ? strlen(dup) : 0);
-// 	if (dup && sys_dup && strcmp(dup, src) == 0 && dup != src)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Duplication correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur de duplication\n");
-// 	free(dup);
-// 	free(sys_dup);
+static void	test_read(void)
+{
+	char	dummy[64];
+	int		a;
+	int		b;
+	int		p[2];
+	int		dir;
 
-// 	/* --------------------------------------------------------- */
-// 	/* TEST 5 : Caracteres speciaux / Extended ASCII             */
-// 	/* --------------------------------------------------------- */
-// 	printf("\n" C_CYAN "[TEST 5] Caracteres speciaux" C_RESET "\n");
-// 	src = "test\200\201\202xyz";
-// 	dup = ft_strdup(src);
-// 	sys_dup = strdup(src);
-// 	printf("-> Comparaison memcmp : %d\n", (dup && sys_dup) ? memcmp(dup, src, 10) : -1);
-// 	if (dup && sys_dup && memcmp(dup, src, 10) == 0 && dup != src)
-// 		printf(C_GREEN "[ OK ]" C_RESET " Duplication des caracteres speciaux correcte\n");
-// 	else
-// 		printf(C_RED "[ KO ]" C_RESET " Erreur sur caracteres speciaux\n");
-// 	free(dup);
-// 	free(sys_dup);
-// }
+	title("ft_read");
+	a = open("Makefile", O_RDONLY);
+	b = open("Makefile", O_RDONLY);
+	if (a == -1 || b == -1)
+		return (perror("open Makefile"));
+	cmp_read(a, b, dummy, 32, "read, 32 bytes d'un fichier");
+	cmp_read(a, b, dummy, 0, "read, count = 0 (errno intact)");
+	cmp_read(a, b, g_null, 10, "read, buffer NULL (EFAULT)");
+	close(a);
+	close(b);
+	cmp_read(-1, -1, dummy, 10, "read, fd = -1 (EBADF)");
+	cmp_read(a, b, dummy, 10, "read, fd ferme (EBADF)");
+	if (pipe(p) == 0)
+	{
+		cmp_read(p[1], p[1], dummy, 10, "read, fd en write-only (EBADF)");
+		close(p[0]);
+		close(p[1]);
+	}
+	dir = open(".", O_RDONLY);
+	cmp_read(dir, dir, dummy, 10, "read, fd d'un dossier (EISDIR)");
+	close(dir);
+	a = open("/dev/null", O_RDONLY);
+	cmp_read(a, a, dummy, 10, "read, EOF immediat (/dev/null)");
+	close(a);
+}
 
-int main(void) {
-	test_ft_read();
-	test_ft_strlen();
-	test_ft_strcmp();
-	test_ft_write();
-	// test_ft_strcpy();
-	return (0);
+#endif
+
+/* -------------------------------- main --------------------------------- */
+
+int	main(void)
+{
+#ifndef SKIP_STRLEN
+	test_strlen();
+#endif
+#ifndef SKIP_STRCMP
+	test_strcmp();
+#endif
+#ifndef SKIP_STRCPY
+	test_strcpy();
+#endif
+#ifndef SKIP_STRDUP
+	test_strdup();
+#endif
+#ifndef SKIP_WRITE
+	test_write();
+#endif
+#ifndef SKIP_READ
+	test_read();
+#endif
+	printf("\n%s%d/%d tests OK" C_RESET "\n", g_failed ? C_RED : C_GREEN, g_total - g_failed, g_total);
+	return (g_failed != 0);
 }
