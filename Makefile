@@ -29,7 +29,7 @@ $(NAME): $(OBJS)
 	@$(AR) $(ARFLAGS) $(NAME) $(OBJS)
 	@echo "$(GREEN)$(NAME) created$(RESET)"
 
-$(OBJS_DIR)%.o: $(SRCS_DIR)%.asm
+$(OBJS_DIR)%.o: $(SRCS_DIR)%.s
 	@mkdir -p $(OBJS_DIR)
 	@$(ASM) $(ASMFLAGS) $< -o $@
 	@echo "$(GREEN)Compiled $<$(RESET)"
