@@ -14,8 +14,8 @@ SRCS_DIR    = srcs/
 OBJS_DIR    = objs/
 INCLUDES    = -Iincludes
 
-SRCS        = $(wildcard $(SRCS_DIR)*.asm)
-OBJS        = $(patsubst $(SRCS_DIR)%.asm,$(OBJS_DIR)%.o,$(SRCS))
+SRCS        = $(wildcard $(SRCS_DIR)*.s)
+OBJS        = $(patsubst $(SRCS_DIR)%.s,$(OBJS_DIR)%.o,$(SRCS))
 
 GREEN       = \033[0;32m
 RED         = \033[0;31m
