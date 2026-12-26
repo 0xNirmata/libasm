@@ -1,5 +1,6 @@
 section .text
 global ft_write
+extern __errno_location
 
 ft_write:
 	mov eax, 1
@@ -15,5 +16,6 @@ ft_write:
 	call __errno_location wrt ..plt
 	mov [rax], edi
 	mov rax, -1
+	ret
 
 section .note.GNU-stack noalloc noexec nowrite progbits

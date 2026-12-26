@@ -3,7 +3,6 @@ global ft_strlen
 
 ft_strlen:
 	mov eax, 0
-	call .loop
 
 .loop:
 	cmp BYTE [rdi], 0x00 ; 0x00 = \0
