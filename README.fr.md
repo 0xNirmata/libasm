@@ -77,7 +77,3 @@ Les tests d'une fonction peuvent être retirés avec un flag `SKIP_` : `SKIP_STR
 make fclean
 make test SKIP="-DSKIP_WRITE -DSKIP_READ"
 ```
-
-## À faire
-
-- `test_write.txt` est encore suivi par git, bien qu'il soit listé dans `.gitignore` et que le programme de test ne le crée plus.

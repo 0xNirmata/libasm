@@ -77,7 +77,3 @@ The tests of one function can be left out with a `SKIP_` flag: `SKIP_STRLEN`, `S
 make fclean
 make test SKIP="-DSKIP_WRITE -DSKIP_READ"
 ```
-
-## To do
-
-- `test_write.txt` is still tracked by git, although it is listed in `.gitignore` and the test program no longer creates it.
